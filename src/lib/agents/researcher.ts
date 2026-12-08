@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { DEFAULT_RSS_FEEDS } from "../constants";
 import { prisma } from "../prisma";
+import { safeExternalFetch } from "../security";
 import { ResearchQueryParams, ResearchSourceItem } from "./types";
 
 const xmlParser = new XMLParser({
@@ -122,20 +123,18 @@ function buildSearchRssUrls(params: ResearchQueryParams): string[] {
 
 async function fetchRssFeed(url: string): Promise<ResearchSourceItem[]> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
-      signal: controller.signal,
+    const { response: res, buffer } = await safeExternalFetch(url, {
+      timeoutMs: 8000,
+      maxBytes: 1.5 * 1024 * 1024,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
         Accept: "application/rss+xml, application/xml, text/xml, */*",
       },
     });
-    clearTimeout(timer);
 
     if (!res.ok) return [];
-    const xml = await res.text();
+    const xml = buffer.toString("utf-8");
     const parsed = xmlParser.parse(xml);
 
     const rssItems = parsed?.rss?.channel?.item;
@@ -294,24 +293,20 @@ async function enrichSnippetFromPage(item: ResearchSourceItem): Promise<Research
   }
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(item.url, {
-      signal: controller.signal,
-      redirect: "follow",
+    const { response: res, finalUrl, buffer } = await safeExternalFetch(item.url, {
+      timeoutMs: 5000,
+      maxBytes: 1.5 * 1024 * 1024,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,*/*",
       },
     });
-    clearTimeout(timer);
     if (!res.ok) return item;
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return item;
 
-    const finalUrl = res.url || item.url;
-    const html = (await res.text()).slice(0, 140000);
+    const html = buffer.toString("utf-8").slice(0, 140000);
 
     // 1. Extract Video (Priority!)
     let videoUrl = item.videoUrl;

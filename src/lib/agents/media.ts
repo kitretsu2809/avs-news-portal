@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import zlib from "zlib";
 import { GoogleGenAI } from "@google/genai";
+import { safeExternalFetch } from "../security";
 import { ResearchSourceItem } from "./types";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "articles");
@@ -298,30 +299,26 @@ async function downloadRemoteImageToLocal(
   slug: string
 ): Promise<{ publicUrl: string; localPath: string } | null> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    const res = await fetch(remoteUrl, {
-      signal: controller.signal,
-      redirect: "follow",
+    const { response: res, buffer } = await safeExternalFetch(remoteUrl, {
+      timeoutMs: 6000,
+      maxBytes: 5 * 1024 * 1024,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
         Accept: "image/*,*/*",
       },
     });
-    clearTimeout(timer);
     if (!res.ok) return null;
 
     const ct = (res.headers.get("content-type") || "").toLowerCase();
     if (!ct.startsWith("image/") || ct.includes("svg")) return null;
 
-    const arrayBuf = await res.arrayBuffer();
-    if (arrayBuf.byteLength < 2500) return null; // skip 1x1 pixels / tiny icons
+    if (buffer.byteLength < 2500) return null; // skip 1x1 pixels / tiny icons
 
     const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
     const filename = `${slug}.${ext}`;
     const fullPath = path.join(UPLOAD_DIR, filename);
-    await fs.writeFile(fullPath, Buffer.from(arrayBuf));
+    await fs.writeFile(fullPath, buffer);
     return {
       publicUrl: `/uploads/articles/${filename}`,
       localPath: fullPath,

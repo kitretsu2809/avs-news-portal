@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ensureSeeded } from "@/lib/seed";
 import { getRuntimeConfig } from "@/lib/settings";
 import { ensureArticleTranslations } from "@/lib/agents/translate";
+import { sanitizeHttpUrl } from "@/lib/security";
 import { NewspaperHeader } from "@/components/NewspaperHeader";
 import { NewspaperFooter } from "@/components/NewspaperFooter";
 import { ArticleBody } from "@/components/ArticleBody";
@@ -239,16 +240,20 @@ export default async function ArticleDetailPage({
                           {src.title.replace(/\s+-\s+[^-]+$/, "")}
                         </span>
                       </div>
-                      {src.url && src.url.startsWith("http") && (
-                        <a
-                          href={src.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 inline-flex items-center gap-1 text-[#133B5C] hover:underline font-medium"
-                        >
-                          {ui.readOriginal} <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
+                      {(() => {
+                        const safeHref = sanitizeHttpUrl(src.url);
+                        if (!safeHref) return null;
+                        return (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 inline-flex items-center gap-1 text-[#133B5C] hover:underline font-medium"
+                          >
+                            {ui.readOriginal} <ExternalLink className="w-3 h-3" />
+                          </a>
+                        );
+                      })()}
                     </li>
                   ))}
                 </ul>

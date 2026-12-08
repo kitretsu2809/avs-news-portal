@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { assertSafePublicUrl } from "@/lib/security";
 
 export async function PATCH(
   req: NextRequest,
@@ -7,6 +8,25 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   const body = await req.json();
+
+  let sanitizedFeeds: string | undefined;
+  if (body.rssFeeds !== undefined) {
+    const rawFeeds = String(body.rssFeeds)
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const feedUrl of rawFeeds) {
+      try {
+        await assertSafePublicUrl(feedUrl);
+      } catch (err) {
+        return NextResponse.json(
+          { error: `Invalid RSS Feed URL (${feedUrl}): ${err instanceof Error ? err.message : "unsafe URL"}` },
+          { status: 400 }
+        );
+      }
+    }
+    sanitizedFeeds = rawFeeds.join("\n");
+  }
 
   const updated = await prisma.agentParameter.update({
     where: { id },
@@ -21,7 +41,7 @@ export async function PATCH(
       category: body.category !== undefined ? String(body.category) : undefined,
       tone: body.tone !== undefined ? String(body.tone) : undefined,
       language: body.language !== undefined ? String(body.language) : undefined,
-      rssFeeds: body.rssFeeds !== undefined ? String(body.rssFeeds) : undefined,
+      rssFeeds: sanitizedFeeds,
       maxArticlesPerRun:
         body.maxArticlesPerRun !== undefined
           ? Math.min(Math.max(Number(body.maxArticlesPerRun) || 2, 1), 5)

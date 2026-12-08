@@ -1,5 +1,15 @@
 import { ExternalLink, PlayCircle } from "lucide-react";
 
+function sanitizeUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function getYouTubeEmbedUrl(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   return m?.[1] ? `https://www.youtube.com/embed/${m[1]}` : null;
@@ -16,10 +26,11 @@ export function ArticleMediaPlayer({
   videoUrl?: string | null;
   caption?: string | null;
 }) {
-  if (!videoUrl && !imageUrl) return null;
+  const safeVideoUrl = sanitizeUrl(videoUrl);
+  if (!safeVideoUrl && !imageUrl) return null;
 
-  const ytEmbed = videoUrl ? getYouTubeEmbedUrl(videoUrl) : null;
-  const isDirectVideo = videoUrl ? /\.(mp4|webm|ogg)(\?|$)/i.test(videoUrl) : false;
+  const ytEmbed = safeVideoUrl ? getYouTubeEmbedUrl(safeVideoUrl) : null;
+  const isDirectVideo = safeVideoUrl ? /\.(mp4|webm|ogg)(\?|$)/i.test(safeVideoUrl) : false;
 
   return (
     <figure className="my-6 border border-[#D4CFC5] bg-black">
@@ -33,15 +44,15 @@ export function ArticleMediaPlayer({
             className="w-full h-full border-0"
           />
         </div>
-      ) : isDirectVideo && videoUrl ? (
+      ) : isDirectVideo && safeVideoUrl ? (
         <video
-          src={videoUrl}
+          src={safeVideoUrl}
           poster={imageUrl || undefined}
           controls
           playsInline
           className="w-full aspect-video bg-black"
         />
-      ) : videoUrl ? (
+      ) : safeVideoUrl ? (
         <div className="relative aspect-video w-full overflow-hidden bg-[#111827]">
           {imageUrl && (
             <img
@@ -51,7 +62,7 @@ export function ArticleMediaPlayer({
             />
           )}
           <a
-            href={videoUrl}
+            href={safeVideoUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 hover:bg-black/35 text-white transition-colors p-4 text-center"
