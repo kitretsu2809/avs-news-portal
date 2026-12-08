@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model SystemSettings {
+  id                    Int      @id @default(1)
+  siteName              String   @default("THE AVS CHRONICLE")
+  tagline               String   @default("Trusted Reporting. Sharp Analysis. National & Global Perspectives.")
+  edition               String   @default("INDIA & WORLD EDITION")
+  autoPilot             Boolean  @default(false)
+  autoSendTelegram      Boolean  @default(true)
+  telegramBotToken      String?
+  telegramChatId        String?
+  geminiApiKey          String?
+  geminiModel           String   @default("gemini-2.5-flash")
+  imageModel            String   @default("imagen-3.0-generate-002")
+  cronIntervalMinutes   Int      @default(60)
+  breakingTickerEnabled Boolean  @default(true)
+  defaultLanguage       String   @default("mr")
+  updatedAt             DateTime @updatedAt
+}
+
+model AgentParameter {
+  id                String     @id @default(cuid())
+  name              String
+  description       String?
+  topics            String     @default("")
+  people            String     @default("")
+  locations         String     @default("")
+  keywords          String     @default("")
+  excludeKeywords   String     @default("")
+  category          String     @default("National")
+  tone              String     @default("Authoritative Broadsheet (The Hindu Style)")
+  language          String     @default("English")
+  rssFeeds          String     @default("")
+  maxArticlesPerRun Int        @default(2)
+  isActive          Boolean    @default(true)
+  lastRunAt         DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  articles          Article[]
+  runs              AgentRun[]
+}
+
+model Article {
+  id                String          @id @default(cuid())
+  slug              String          @unique
+  title             String
+  subtitle          String?
+  summary           String
+  content           String
+  whatsappPost      String
+  translations      String          @default("{}")
+  category          String          @default("National")
+  dateline          String          @default("NEW DELHI")
+  tags              String          @default("")
+  people            String          @default("")
+  locations         String          @default("")
+  sourceUrls        String          @default("[]")
+  imageUrl          String?
+  videoUrl          String?
+  mediaType         String          @default("image")
+  imagePrompt       String?
+  imageCaption      String?
+  authorAgent       String          @default("AVS AI News Bureau")
+  status            String          @default("DRAFT")
+  isFeatured        Boolean         @default(false)
+  isBreaking        Boolean         @default(false)
+  readTimeMinutes   Int             @default(3)
+  publishedAt       DateTime?
+  telegramSentAt    DateTime?
+  telegramMessageId String?
+  parameterId       String?
+  parameter         AgentParameter? @relation(fields: [parameterId], references: [id], onDelete: SetNull)
+  runId             String?
+  run               AgentRun?       @relation(fields: [runId], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model AgentRun {
+  id              String          @id @default(cuid())
+  triggerType     String          @default("MANUAL")
+  commandPrompt   String
+  status          String          @default("RUNNING")
+  currentStep     String          @default("INITIALIZING")
+  logs            String          @default("[]")
+  articlesCreated Int             @default(0)
+  errorMessage    String?
+  parameterId     String?
+  parameter       AgentParameter? @relation(fields: [parameterId], references: [id], onDelete: SetNull)
+  articles        Article[]
+  commands        CommandLog[]
+  startedAt       DateTime        @default(now())
+  finishedAt      DateTime?
+}
+
+model CommandLog {
+  id           String    @id @default(cuid())
+  command      String
+  parsedIntent String?
+  response     String
+  status       String    @default("COMPLETED")
+  runId        String?
+  run          AgentRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+}
