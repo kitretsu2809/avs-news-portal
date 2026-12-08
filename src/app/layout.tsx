@@ -6,6 +6,7 @@ import {
   Playfair_Display,
   Source_Serif_4,
 } from "next/font/google";
+import { resolveSiteOrigin } from "@/lib/share";
 import "./globals.css";
 
 const inter = Inter({
@@ -38,9 +39,24 @@ const notoSerifDev = Noto_Serif_Devanagari({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(resolveSiteOrigin()),
   title: "AVS VISTA | मराठी • हिंदी • English",
   description:
     "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
+  openGraph: {
+    type: "website",
+    siteName: "AVS VISTA",
+    title: "AVS VISTA | मराठी • हिंदी • English",
+    description:
+      "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
+    locale: "mr_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AVS VISTA | मराठी • हिंदी • English",
+    description:
+      "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

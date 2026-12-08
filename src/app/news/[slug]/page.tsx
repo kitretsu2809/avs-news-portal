@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -5,6 +7,7 @@ import { ensureSeeded } from "@/lib/seed";
 import { getRuntimeConfig } from "@/lib/settings";
 import { ensureArticleTranslations } from "@/lib/agents/translate";
 import { sanitizeHttpUrl } from "@/lib/security";
+import { resolveShareImageUrl, resolveSiteOrigin } from "@/lib/share";
 import { NewspaperHeader } from "@/components/NewspaperHeader";
 import { NewspaperFooter } from "@/components/NewspaperFooter";
 import { ArticleBody } from "@/components/ArticleBody";
@@ -28,12 +31,75 @@ interface SourceRef {
   publishedAt?: string;
 }
 
+const getCachedArticle = cache(async (slug: string) => {
+  await ensureSeeded();
+  return prisma.article.findUnique({ where: { slug } });
+});
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}): Promise<Metadata> {
+  const [{ slug }, sp, cookieStore, config] = await Promise.all([
+    params,
+    searchParams,
+    cookies(),
+    getRuntimeConfig(),
+  ]);
+
+  const article = await getCachedArticle(slug);
+  if (!article) {
+    return {
+      title: `Report Not Found | ${config.siteName}`,
+    };
+  }
+
+  const queryLang = typeof sp?.lang === "string" ? sp.lang : undefined;
+  const lang = normalizeLang(queryLang || cookieStore.get("avs_lang")?.value);
+  const loc = resolveArticleLocale(article, lang);
+  const origin = resolveSiteOrigin(config.siteUrl);
+  const canonicalUrl = `${origin}/news/${article.slug}`;
+  const ogImage = resolveShareImageUrl(article.imageUrl, origin);
+  const description = loc.summary || loc.subtitle || config.tagline;
+
+  return {
+    title: `${loc.title} | ${config.siteName}`,
+    description,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      type: "article",
+      url: canonicalUrl,
+      siteName: config.siteName,
+      title: loc.title,
+      description,
+      publishedTime: (article.publishedAt || article.createdAt).toISOString(),
+      section: article.category,
+      images: ogImage
+        ? [
+            {
+              url: ogImage,
+              alt: article.imageCaption || loc.title,
+            },
+          ]
+        : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: loc.title,
+      description,
+      images: ogImage ? [ogImage] : [],
+    },
+  };
+}
+
 export default async function ArticleDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  await ensureSeeded();
   const [{ slug }, cookieStore, config] = await Promise.all([
     params,
     cookies(),
@@ -43,9 +109,7 @@ export default async function ArticleDetailPage({
   const ui = UI_LABELS[lang];
   const catLabels = CATEGORY_LABELS[lang];
 
-  const article = await prisma.article.findUnique({
-    where: { slug },
-  });
+  const article = await getCachedArticle(slug);
 
   if (!article) {
     return (
@@ -265,10 +329,13 @@ export default async function ArticleDetailPage({
           <aside className="lg:col-span-4 space-y-6">
             <WhatsAppShareCard
               whatsappPost={loc.whatsappPost}
+              articleSlug={article.slug}
+              articleTitle={loc.title}
               readerView
               labels={{
                 title: ui.shareThisReport,
                 shareButton: ui.shareOnWhatsApp,
+                sharePhotoButton: ui.shareWithPhoto,
                 copyButton: ui.copySummary,
                 copiedButton: ui.copied,
               }}

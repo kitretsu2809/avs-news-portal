@@ -116,6 +116,7 @@ export const UI_LABELS: Record<
     minRead: string;
     shareThisReport: string;
     shareOnWhatsApp: string;
+    shareWithPhoto: string;
     copySummary: string;
     copied: string;
     sourcesAndReferences: string;
@@ -148,6 +149,7 @@ export const UI_LABELS: Record<
     minRead: "मि. वाचन",
     shareThisReport: "बातमी शेअर करा",
     shareOnWhatsApp: "WhatsApp वर शेअर करा",
+    shareWithPhoto: "फोटो + लिंक शेअर करा",
     copySummary: "सारांश कॉपी करा",
     copied: "कॉपी झाले",
     sourcesAndReferences: "संदर्भ व स्रोत",
@@ -179,6 +181,7 @@ export const UI_LABELS: Record<
     minRead: "मिनट पठन",
     shareThisReport: "रिपोर्ट साझा करें",
     shareOnWhatsApp: "WhatsApp पर साझा करें",
+    shareWithPhoto: "फोटो + लिंक साझा करें",
     copySummary: "सारांश कॉपी करें",
     copied: "कॉपी हो गया",
     sourcesAndReferences: "स्रोत एवं संदर्भ",
@@ -210,6 +213,7 @@ export const UI_LABELS: Record<
     minRead: "min read",
     shareThisReport: "Share This Report",
     shareOnWhatsApp: "Share on WhatsApp",
+    shareWithPhoto: "Share Photo + Link",
     copySummary: "Copy Summary",
     copied: "Copied",
     sourcesAndReferences: "Sources & References",

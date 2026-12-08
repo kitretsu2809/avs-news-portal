@@ -8,12 +8,13 @@ import {
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
-  // Always allow login page, auth endpoints, health check, and language switcher
+  // Always allow login page, auth endpoints, health check, language switcher, and public share images
   if (
     pathname === "/admin/login" ||
     pathname.startsWith("/api/auth/") ||
     pathname === "/api/health" ||
-    pathname === "/api/language"
+    pathname === "/api/language" ||
+    (request.method === "GET" && pathname.startsWith("/api/share-image/"))
   ) {
     return NextResponse.next();
   }

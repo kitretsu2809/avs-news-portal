@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { NEWS_CATEGORIES } from "@/lib/constants";
+import { shareArticlePhotoAndPost } from "@/lib/share-client";
 import {
   Check,
   CheckCircle,
   Copy,
   Edit3,
   ExternalLink,
+  Image as ImageIcon,
   MessageCircle,
   Send,
   Star,
@@ -101,6 +103,21 @@ export default function EditorialQueuePage() {
     await navigator.clipboard.writeText(article.whatsappPost);
     setCopiedId(article.id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleShareWhatsAppPhoto = async (article: ArticleItem) => {
+    const result = await shareArticlePhotoAndPost({
+      slug: article.slug,
+      title: article.title,
+      whatsappPost: article.whatsappPost,
+    });
+    if (result.mode === "downloaded") {
+      setNotice(
+        "Photo saved & WhatsApp post copied! Attach the photo in WhatsApp and paste the text, or click WhatsApp for a link preview."
+      );
+    } else if (result.mode === "shared") {
+      setNotice("Opened share sheet with photo + WhatsApp post.");
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -261,6 +278,15 @@ export default function EditorialQueuePage() {
                   <MessageCircle className="w-3.5 h-3.5" />
                   WhatsApp
                 </a>
+
+                <button
+                  type="button"
+                  onClick={() => void handleShareWhatsAppPhoto(art)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold rounded-sm cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  Share Photo + Link
+                </button>
 
                 <button
                   type="button"
