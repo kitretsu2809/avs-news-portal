@@ -1,4 +1,4 @@
-# THE AVS CHRONICLE — AI-Automated News Portal & Multi-Agent System (Phase 1)
+# AVS VISTA — AI-Automated Multilingual News Portal & Multi-Agent System
 
 An end-to-end **AI-automated newsroom** featuring a broadsheet portal modeled after *The Hindu* and a full **Agent Control Dashboard** to research news by custom parameters (topics, people, locations, keywords), frame broadsheet-grade articles, generate editorial images, create formatted WhatsApp posts, and dispatch updates + images through a Telegram Bot.
 

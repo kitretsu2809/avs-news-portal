@@ -38,7 +38,7 @@ const notoSerifDev = Noto_Serif_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "THE AVS CHRONICLE | मराठी • हिंदी • English",
+  title: "AVS VISTA | मराठी • हिंदी • English",
   description:
     "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
 };

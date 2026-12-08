@@ -16,12 +16,13 @@ export async function GET(req: NextRequest) {
   if (status && status !== "ALL") where.status = status;
   if (category && category !== "ALL") where.category = category;
   if (q && q.trim()) {
+    const term = q.trim();
     where.OR = [
-      { title: { contains: q.trim() } },
-      { summary: { contains: q.trim() } },
-      { tags: { contains: q.trim() } },
-      { people: { contains: q.trim() } },
-      { locations: { contains: q.trim() } },
+      { title: { contains: term, mode: "insensitive" } },
+      { summary: { contains: term, mode: "insensitive" } },
+      { tags: { contains: term, mode: "insensitive" } },
+      { people: { contains: term, mode: "insensitive" } },
+      { locations: { contains: term, mode: "insensitive" } },
     ];
   }
 

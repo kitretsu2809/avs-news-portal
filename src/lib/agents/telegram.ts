@@ -1,6 +1,8 @@
 import fs from "fs/promises";
 import path from "path";
+import { safeExternalFetch } from "../security";
 import { RuntimeConfig } from "../settings";
+import { InMemoryPhoto } from "./media";
 
 function escapeTelegramHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -8,35 +10,47 @@ function escapeTelegramHtml(text: string): string {
 
 async function resolveTelegramPhotoFile(
   imageUrl?: string | null,
-  overridePhotoPath?: string
-): Promise<{ buffer: Buffer; filename: string; mime: string } | null> {
-  const candidates: string[] = [];
-  if (overridePhotoPath) candidates.push(overridePhotoPath);
+  overridePhoto?: InMemoryPhoto
+): Promise<InMemoryPhoto | null> {
+  if (overridePhoto) return overridePhoto;
+
+  if (imageUrl && imageUrl.startsWith("https://")) {
+    const targetUrl = imageUrl.endsWith(".svg") ? imageUrl.replace(/\.svg$/, "-tg.png") : imageUrl;
+    try {
+      const { response: res, buffer } = await safeExternalFetch(targetUrl, {
+        timeoutMs: 6000,
+        maxBytes: 5 * 1024 * 1024,
+      });
+      if (res.ok && buffer.byteLength > 0) {
+        const ct = (res.headers.get("content-type") || "image/jpeg").toLowerCase();
+        return {
+          buffer,
+          filename: path.basename(new URL(targetUrl).pathname) || "news-photo.jpg",
+          mime: ct.includes("png") ? "image/png" : "image/jpeg",
+        };
+      }
+    } catch {
+      // Fall through to local lookup
+    }
+  }
 
   if (imageUrl && imageUrl.startsWith("/uploads/")) {
     const cleanRel = imageUrl.replace(/^\/+/, "");
     const absPath = path.join(process.cwd(), "public", cleanRel);
-    if (cleanRel.endsWith(".svg")) {
-      // Prefer companion -tg.png if SVG
-      candidates.push(absPath.replace(/\.svg$/, "-tg.png"));
-    } else {
-      candidates.push(absPath);
-    }
-  }
-
-  for (const filePath of candidates) {
+    const targetPath = cleanRel.endsWith(".svg") ? absPath.replace(/\.svg$/, "-tg.png") : absPath;
     try {
-      const buf = await fs.readFile(filePath);
-      const ext = path.extname(filePath).toLowerCase();
+      const buf = await fs.readFile(targetPath);
+      const ext = path.extname(targetPath).toLowerCase();
       return {
         buffer: buf,
-        filename: path.basename(filePath),
+        filename: path.basename(targetPath),
         mime: ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png",
       };
     } catch {
-      // Try next candidate
+      return null;
     }
   }
+
   return null;
 }
 
@@ -202,7 +216,7 @@ export async function sendArticleToTelegram(
     videoUrl?: string | null;
   },
   config: RuntimeConfig,
-  overridePhotoPath?: string
+  overridePhoto?: InMemoryPhoto
 ): Promise<{ ok: boolean; messageId?: string; error?: string }> {
   if (!config.telegramBotToken || !config.telegramChatId) {
     return {
@@ -235,7 +249,7 @@ export async function sendArticleToTelegram(
   ].join("\n");
 
   const caption = rawCaption.slice(0, 1020);
-  const photoFile = await resolveTelegramPhotoFile(article.imageUrl, overridePhotoPath);
+  const photoFile = await resolveTelegramPhotoFile(article.imageUrl, overridePhoto);
 
   try {
     let telegramMessageId: string | undefined;

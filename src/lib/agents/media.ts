@@ -1,14 +1,13 @@
-import fs from "fs/promises";
-import path from "path";
 import zlib from "zlib";
 import { GoogleGenAI } from "@google/genai";
 import { safeExternalFetch } from "../security";
+import { storeMediaObject } from "../storage";
 import { ResearchSourceItem } from "./types";
 
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "articles");
-
-async function ensureUploadDir() {
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
+export interface InMemoryPhoto {
+  buffer: Buffer;
+  filename: string;
+  mime: string;
 }
 
 function escapeXml(str: string): string {
@@ -188,17 +187,13 @@ export async function generateArticleMedia(options: {
   geminiApiKey?: string;
   imageModel?: string;
   onLog?: (msg: string) => void;
-}): Promise<{ imageUrl: string; telegramPhotoPath: string; generatedByAi: boolean }> {
-  await ensureUploadDir();
+}): Promise<{ imageUrl: string; telegramPhoto: InMemoryPhoto; generatedByAi: boolean }> {
   const pngFilename = `${options.slug}.png`;
-  const pngFullPath = path.join(UPLOAD_DIR, pngFilename);
-
   const selectedModel = (options.imageModel || "").trim();
 
   if (options.geminiApiKey && selectedModel !== "built-in-editorial-card") {
     const ai = new GoogleGenAI({ apiKey: options.geminiApiKey });
 
-    // Attempt 1: Legacy Imagen only if explicitly chosen
     if (selectedModel.startsWith("imagen-")) {
       try {
         options.onLog?.(`Generating editorial image via ${selectedModel}...`);
@@ -213,10 +208,15 @@ export async function generateArticleMedia(options: {
         });
         const b64 = imgRes.generatedImages?.[0]?.image?.imageBytes;
         if (b64) {
-          await fs.writeFile(pngFullPath, Buffer.from(b64, "base64"));
+          const buf = Buffer.from(b64, "base64");
+          const stored = await storeMediaObject({
+            filename: pngFilename,
+            body: buf,
+            contentType: "image/png",
+          });
           return {
-            imageUrl: `/uploads/articles/${pngFilename}`,
-            telegramPhotoPath: pngFullPath,
+            imageUrl: stored.publicUrl,
+            telegramPhoto: { buffer: buf, filename: pngFilename, mime: "image/png" },
             generatedByAi: true,
           };
         }
@@ -227,7 +227,6 @@ export async function generateArticleMedia(options: {
       }
     }
 
-    // Attempt 2: Gemini native image models (configured model first, then known fallbacks)
     const candidateImageModels = Array.from(
       new Set(
         [
@@ -252,10 +251,15 @@ export async function generateArticleMedia(options: {
         const parts = res.candidates?.[0]?.content?.parts || [];
         for (const p of parts) {
           if (p.inlineData?.data) {
-            await fs.writeFile(pngFullPath, Buffer.from(p.inlineData.data, "base64"));
+            const buf = Buffer.from(p.inlineData.data, "base64");
+            const stored = await storeMediaObject({
+              filename: pngFilename,
+              body: buf,
+              contentType: "image/png",
+            });
             return {
-              imageUrl: `/uploads/articles/${pngFilename}`,
-              telegramPhotoPath: pngFullPath,
+              imageUrl: stored.publicUrl,
+              telegramPhoto: { buffer: buf, filename: pngFilename, mime: "image/png" },
               generatedByAi: true,
             };
           }
@@ -266,25 +270,31 @@ export async function generateArticleMedia(options: {
     }
   }
 
-  // Fallback: crisp broadsheet SVG for web + guaranteed valid raster PNG for Telegram sendPhoto
   options.onLog?.("Generating editorial broadsheet SVG cover + Telegram raster card.");
   const svgFilename = `${options.slug}.svg`;
-  const svgFullPath = path.join(UPLOAD_DIR, svgFilename);
   const svgContent = buildEditorialSvg(
     options.title,
     options.category,
     options.dateline,
     options.siteName
   );
-  await fs.writeFile(svgFullPath, svgContent, "utf-8");
+  const storedSvg = await storeMediaObject({
+    filename: svgFilename,
+    body: svgContent,
+    contentType: "image/svg+xml",
+  });
 
   const tgPngFilename = `${options.slug}-tg.png`;
-  const tgPngPath = path.join(UPLOAD_DIR, tgPngFilename);
-  await fs.writeFile(tgPngPath, createEditorialFallbackPngBuffer(options.category));
+  const tgPngBuf = createEditorialFallbackPngBuffer(options.category);
+  await storeMediaObject({
+    filename: tgPngFilename,
+    body: tgPngBuf,
+    contentType: "image/png",
+  });
 
   return {
-    imageUrl: `/uploads/articles/${svgFilename}`,
-    telegramPhotoPath: tgPngPath,
+    imageUrl: storedSvg.publicUrl,
+    telegramPhoto: { buffer: tgPngBuf, filename: tgPngFilename, mime: "image/png" },
     generatedByAi: false,
   };
 }
@@ -294,10 +304,10 @@ function extractYouTubeId(url: string): string | null {
   return m?.[1] ?? null;
 }
 
-async function downloadRemoteImageToLocal(
+async function downloadAndStoreRemoteImage(
   remoteUrl: string,
   slug: string
-): Promise<{ publicUrl: string; localPath: string } | null> {
+): Promise<{ publicUrl: string; photo: InMemoryPhoto } | null> {
   try {
     const { response: res, buffer } = await safeExternalFetch(remoteUrl, {
       timeoutMs: 6000,
@@ -312,16 +322,19 @@ async function downloadRemoteImageToLocal(
 
     const ct = (res.headers.get("content-type") || "").toLowerCase();
     if (!ct.startsWith("image/") || ct.includes("svg")) return null;
-
-    if (buffer.byteLength < 2500) return null; // skip 1x1 pixels / tiny icons
+    if (buffer.byteLength < 2500) return null;
 
     const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+    const mime = ct.includes("png") ? "image/png" : ct.includes("webp") ? "image/webp" : "image/jpeg";
     const filename = `${slug}.${ext}`;
-    const fullPath = path.join(UPLOAD_DIR, filename);
-    await fs.writeFile(fullPath, buffer);
+    const stored = await storeMediaObject({
+      filename,
+      body: buffer,
+      contentType: mime,
+    });
     return {
-      publicUrl: `/uploads/articles/${filename}`,
-      localPath: fullPath,
+      publicUrl: stored.publicUrl,
+      photo: { buffer, filename, mime },
     };
   } catch {
     return null;
@@ -343,11 +356,9 @@ export async function resolveArticleMedia(options: {
   imageUrl: string;
   videoUrl: string | null;
   mediaType: "video" | "image";
-  telegramPhotoPath: string;
+  telegramPhoto: InMemoryPhoto;
   sourceAttribution?: string;
 }> {
-  await ensureUploadDir();
-
   // Priority 1: Existing Video from matched news sites
   const videoSource = options.sources.find((s) => Boolean(s.videoUrl));
   if (videoSource?.videoUrl) {
@@ -359,26 +370,29 @@ export async function resolveArticleMedia(options: {
       ...options.sources.map((s) => s.imageUrl || ""),
     ].filter(Boolean);
 
-    let savedPoster: { publicUrl: string; localPath: string } | null = null;
+    let savedPoster: { publicUrl: string; photo: InMemoryPhoto } | null = null;
     for (const poster of posterCandidates) {
-      savedPoster = await downloadRemoteImageToLocal(poster, `${options.slug}-poster`);
+      savedPoster = await downloadAndStoreRemoteImage(poster, `${options.slug}-poster`);
       if (savedPoster) break;
     }
 
     if (!savedPoster) {
-      const tgPngPath = path.join(UPLOAD_DIR, `${options.slug}-tg.png`);
-      await fs.writeFile(tgPngPath, createEditorialFallbackPngBuffer(options.category));
+      const tgPngBuf = createEditorialFallbackPngBuffer(options.category);
+      const tgPngFilename = `${options.slug}-tg.png`;
+      await storeMediaObject({ filename: tgPngFilename, body: tgPngBuf, contentType: "image/png" });
+
       const svgFilename = `${options.slug}.svg`;
-      await fs.writeFile(
-        path.join(UPLOAD_DIR, svgFilename),
-        buildEditorialSvg(options.title, options.category, options.dateline, options.siteName),
-        "utf-8"
-      );
+      const storedSvg = await storeMediaObject({
+        filename: svgFilename,
+        body: buildEditorialSvg(options.title, options.category, options.dateline, options.siteName),
+        contentType: "image/svg+xml",
+      });
+
       return {
-        imageUrl: `/uploads/articles/${svgFilename}`,
+        imageUrl: storedSvg.publicUrl,
         videoUrl: videoSource.videoUrl,
         mediaType: "video",
-        telegramPhotoPath: tgPngPath,
+        telegramPhoto: { buffer: tgPngBuf, filename: tgPngFilename, mime: "image/png" },
         sourceAttribution: `Video via ${videoSource.source}`,
       };
     }
@@ -387,7 +401,7 @@ export async function resolveArticleMedia(options: {
       imageUrl: savedPoster.publicUrl,
       videoUrl: videoSource.videoUrl,
       mediaType: "video",
-      telegramPhotoPath: savedPoster.localPath,
+      telegramPhoto: savedPoster.photo,
       sourceAttribution: `Video via ${videoSource.source}`,
     };
   }
@@ -395,34 +409,34 @@ export async function resolveArticleMedia(options: {
   // Priority 2: Existing Image from matched news sites
   for (const src of options.sources) {
     if (!src.imageUrl) continue;
-    const downloaded = await downloadRemoteImageToLocal(src.imageUrl, options.slug);
+    const downloaded = await downloadAndStoreRemoteImage(src.imageUrl, options.slug);
     if (downloaded) {
       options.onLog?.(`Using existing editorial image from ${src.source}.`);
-      let telegramPhotoPath = downloaded.localPath;
-      // Telegram sendPhoto prefers jpg/png over webp; if webp, try finding a jpg/png source or use fallback png for Telegram
-      if (telegramPhotoPath.endsWith(".webp")) {
-        let rasterFound: string | null = null;
+      let telegramPhoto = downloaded.photo;
+      if (telegramPhoto.filename.endsWith(".webp")) {
+        let rasterFound: InMemoryPhoto | null = null;
         for (const alt of options.sources) {
           if (!alt.imageUrl || alt.imageUrl === src.imageUrl) continue;
-          const altDl = await downloadRemoteImageToLocal(alt.imageUrl, `${options.slug}-tg-alt`);
-          if (altDl && !altDl.localPath.endsWith(".webp")) {
-            rasterFound = altDl.localPath;
+          const altDl = await downloadAndStoreRemoteImage(alt.imageUrl, `${options.slug}-tg-alt`);
+          if (altDl && !altDl.photo.filename.endsWith(".webp")) {
+            rasterFound = altDl.photo;
             break;
           }
         }
         if (rasterFound) {
-          telegramPhotoPath = rasterFound;
+          telegramPhoto = rasterFound;
         } else {
-          const tgPngPath = path.join(UPLOAD_DIR, `${options.slug}-tg.png`);
-          await fs.writeFile(tgPngPath, createEditorialFallbackPngBuffer(options.category));
-          telegramPhotoPath = tgPngPath;
+          const tgPngBuf = createEditorialFallbackPngBuffer(options.category);
+          const tgPngFilename = `${options.slug}-tg.png`;
+          await storeMediaObject({ filename: tgPngFilename, body: tgPngBuf, contentType: "image/png" });
+          telegramPhoto = { buffer: tgPngBuf, filename: tgPngFilename, mime: "image/png" };
         }
       }
       return {
         imageUrl: downloaded.publicUrl,
         videoUrl: null,
         mediaType: "image",
-        telegramPhotoPath,
+        telegramPhoto,
         sourceAttribution: `Visual via ${src.source}`,
       };
     }
@@ -434,6 +448,6 @@ export async function resolveArticleMedia(options: {
     imageUrl: fallback.imageUrl,
     videoUrl: null,
     mediaType: "image",
-    telegramPhotoPath: fallback.telegramPhotoPath,
+    telegramPhoto: fallback.telegramPhoto,
   };
 }

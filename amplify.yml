@@ -1,0 +1,23 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 22
+        - nvm use 22
+        - node -v
+        - npm ci
+        - npx prisma generate
+        - if [ -n "$DATABASE_URL" ]; then npx prisma db push; fi
+    build:
+      commands:
+        - env | grep -E '^(DATABASE_URL|S3_MEDIA_BUCKET|S3_MEDIA_REGION|GEMINI_API_KEY|GEMINI_TEXT_MODEL|GEMINI_IMAGE_MODEL|TELEGRAM_BOT_TOKEN|TELEGRAM_CHAT_ID|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_SITE_NAME|ADMIN_PASSCODE|CRON_SECRET)=' > .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*

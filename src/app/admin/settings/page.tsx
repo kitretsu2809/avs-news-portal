@@ -21,7 +21,7 @@ interface ModelOption {
 
 export default function SettingsPage() {
   const [form, setForm] = useState({
-    siteName: "THE AVS CHRONICLE",
+    siteName: "AVS VISTA",
     tagline: "",
     edition: "INDIA & WORLD EDITION",
     autoPilot: false,

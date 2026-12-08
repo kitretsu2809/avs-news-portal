@@ -3,13 +3,13 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model SystemSettings {
   id                    Int      @id @default(1)
-  siteName              String   @default("THE AVS CHRONICLE")
+  siteName              String   @default("AVS VISTA")
   tagline               String   @default("Trusted Reporting. Sharp Analysis. National & Global Perspectives.")
   edition               String   @default("INDIA & WORLD EDITION")
   autoPilot             Boolean  @default(false)

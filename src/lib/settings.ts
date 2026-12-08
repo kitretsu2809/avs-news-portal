@@ -29,7 +29,7 @@ export async function getSystemSettingsRecord() {
     settings = await prisma.systemSettings.create({
       data: {
         id: 1,
-        siteName: process.env.NEXT_PUBLIC_SITE_NAME || "THE AVS CHRONICLE",
+        siteName: process.env.NEXT_PUBLIC_SITE_NAME || "AVS VISTA",
         tagline: "Trusted Reporting. Sharp Analysis. National & Global Perspectives.",
         edition: "INDIA & WORLD EDITION",
         autoPilot: false,
@@ -45,7 +45,7 @@ export async function getSystemSettingsRecord() {
 export async function getRuntimeConfig(): Promise<RuntimeConfig> {
   const settings = await getSystemSettingsRecord();
   return {
-    siteName: settings.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "THE AVS CHRONICLE",
+    siteName: settings.siteName || process.env.NEXT_PUBLIC_SITE_NAME || "AVS VISTA",
     tagline: settings.tagline,
     edition: settings.edition,
     autoPilot: settings.autoPilot,

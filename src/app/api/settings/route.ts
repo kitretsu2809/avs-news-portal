@@ -33,7 +33,7 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json();
 
   const data: Record<string, unknown> = {};
-  if (body.siteName !== undefined) data.siteName = String(body.siteName).trim() || "THE AVS CHRONICLE";
+  if (body.siteName !== undefined) data.siteName = String(body.siteName).trim() || "AVS VISTA";
   if (body.tagline !== undefined) data.tagline = String(body.tagline).trim();
   if (body.edition !== undefined) data.edition = String(body.edition).trim();
   if (body.autoPilot !== undefined) data.autoPilot = Boolean(body.autoPilot);

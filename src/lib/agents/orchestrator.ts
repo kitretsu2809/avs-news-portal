@@ -245,7 +245,7 @@ export async function executeAgentRun(options: {
       // 4. Telegram Bot Distribution Agent
       if (shouldSendTelegram) {
         if (config.telegramBotToken && config.telegramChatId) {
-          const tgResult = await sendArticleToTelegram(saved, config, media.telegramPhotoPath);
+          const tgResult = await sendArticleToTelegram(saved, config, media.telegramPhoto);
           if (tgResult.ok) {
             await prisma.article.update({
               where: { id: saved.id },
