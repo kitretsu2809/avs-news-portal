@@ -121,12 +121,18 @@ export const UI_LABELS: Record<
     copied: string;
     sourcesAndReferences: string;
     readOriginal: string;
+    reportIssueTakedown: string;
     moreFrom: string;
     topStories: string;
     searchPlaceholder: string;
     breaking: string;
     sectionsHeading: string;
     publicationHeading: string;
+    legalHeading: string;
+    aboutEditorialLink: string;
+    grievanceLink: string;
+    privacyPolicyLink: string;
+    termsTakedownLink: string;
     archiveSearch: string;
     markets: string;
     india: string;
@@ -154,12 +160,18 @@ export const UI_LABELS: Record<
     copied: "कॉपी झाले",
     sourcesAndReferences: "संदर्भ व स्रोत",
     readOriginal: "मूळ बातमी पहा",
+    reportIssueTakedown: "दुरुस्ती / कॉपीराइट तक्रार नोंदवा →",
     moreFrom: "या विभागातील अधिक बातम्या:",
     topStories: "प्रमुख बातम्या",
     searchPlaceholder: "बातम्या, विषय शोधा...",
     breaking: "ताजी बातमी",
     sectionsHeading: "विभाग",
     publicationHeading: "प्रकाशनाबद्दल",
+    legalHeading: "धोरणे व तक्रार निवारण",
+    aboutEditorialLink: "आमच्याबद्दल व संपादकीय धोरण",
+    grievanceLink: "तक्रार निवारण अधिकारी (IT Rules)",
+    privacyPolicyLink: "गोपनीयता धोरण",
+    termsTakedownLink: "अटी व कॉपीराइट धोरण",
     archiveSearch: "बातम्या संग्रह व शोध",
     markets: "अर्थजगत",
     india: "भारत",
@@ -186,12 +198,18 @@ export const UI_LABELS: Record<
     copied: "कॉपी हो गया",
     sourcesAndReferences: "स्रोत एवं संदर्भ",
     readOriginal: "मूल रिपोर्ट पढ़ें",
+    reportIssueTakedown: "त्रुटि सुधार / कॉपीराइट शिकायत दर्ज करें →",
     moreFrom: "इस श्रेणी की अन्य ख़बरें:",
     topStories: "प्रमुख ख़बरें",
     searchPlaceholder: "ख़बरें, विषय खोजें...",
     breaking: "ब्रेकिंग न्यूज़",
     sectionsHeading: "श्रेणियाँ",
     publicationHeading: "प्रकाशन",
+    legalHeading: "नीतियाँ एवं शिकायत निवारण",
+    aboutEditorialLink: "हमारे बारे में व संपादकीय नीति",
+    grievanceLink: "शिकायत निवारण अधिकारी (IT Rules)",
+    privacyPolicyLink: "गोपनीयता नीति",
+    termsTakedownLink: "नियम एवं कॉपीराइट नीति",
     archiveSearch: "समाचार संग्रह एवं खोज",
     markets: "बाज़ार",
     india: "भारत",
@@ -218,12 +236,18 @@ export const UI_LABELS: Record<
     copied: "Copied",
     sourcesAndReferences: "Sources & References",
     readOriginal: "Read Original",
+    reportIssueTakedown: "Corrections / Copyright Takedown →",
     moreFrom: "More from",
     topStories: "Top Stories",
     searchPlaceholder: "Search news, topics...",
     breaking: "Breaking",
     sectionsHeading: "Sections",
     publicationHeading: "The Publication",
+    legalHeading: "Compliance & Policies",
+    aboutEditorialLink: "About & Editorial Policy",
+    grievanceLink: "Grievance Officer (IT Rules)",
+    privacyPolicyLink: "Privacy Policy",
+    termsTakedownLink: "Terms & Takedown Policy",
     archiveSearch: "News Archive & Search",
     markets: "Markets",
     india: "India",

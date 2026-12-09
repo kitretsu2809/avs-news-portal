@@ -199,7 +199,7 @@ export async function generateArticleMedia(options: {
         options.onLog?.(`Generating editorial image via ${selectedModel}...`);
         const imgRes = await ai.models.generateImages({
           model: selectedModel,
-          prompt: `${options.imagePrompt}. Editorial photojournalism style suitable for a broadsheet newspaper, natural lighting, high resolution, zero text or watermarks.`,
+          prompt: `${options.imagePrompt}. Conceptual editorial illustration suitable for a broadsheet newspaper, clean graphic lighting, avoid photorealistic depictions of real identifiable individuals or staged news scenes, zero text or watermarks.`,
           config: {
             numberOfImages: 1,
             aspectRatio: "16:9",
@@ -243,7 +243,7 @@ export async function generateArticleMedia(options: {
         options.onLog?.(`Trying Gemini native image model: ${modelName}...`);
         const res = await ai.models.generateContent({
           model: modelName,
-          contents: `Create a high-resolution 16:9 editorial photojournalism image with NO text for this news headline: "${options.title}". Scene description: ${options.imagePrompt}`,
+          contents: `Create a 16:9 conceptual editorial illustration with NO text for this news headline: "${options.title}". Avoid photorealistic likenesses of real people. Scene description: ${options.imagePrompt}`,
           config: {
             responseModalities: ["IMAGE"],
           },
@@ -304,10 +304,14 @@ function extractYouTubeId(url: string): string | null {
   return m?.[1] ?? null;
 }
 
+const RESTRICTED_MEDIA_HOSTS =
+  /gettyimages|shutterstock|alamy|istockphoto|123rf|depositphotos|dreamstime|reuterspictures|afpphoto|apimages/i;
+
 async function downloadAndStoreRemoteImage(
   remoteUrl: string,
   slug: string
 ): Promise<{ publicUrl: string; photo: InMemoryPhoto } | null> {
+  if (RESTRICTED_MEDIA_HOSTS.test(remoteUrl)) return null;
   try {
     const { response: res, buffer } = await safeExternalFetch(remoteUrl, {
       timeoutMs: 6000,
@@ -358,6 +362,7 @@ export async function resolveArticleMedia(options: {
   mediaType: "video" | "image";
   telegramPhoto: InMemoryPhoto;
   sourceAttribution?: string;
+  generatedByAi?: boolean;
 }> {
   // Priority 1: Existing Video from matched news sites
   const videoSource = options.sources.find((s) => Boolean(s.videoUrl));
@@ -449,5 +454,6 @@ export async function resolveArticleMedia(options: {
     videoUrl: null,
     mediaType: "image",
     telegramPhoto: fallback.telegramPhoto,
+    generatedByAi: fallback.generatedByAi,
   };
 }

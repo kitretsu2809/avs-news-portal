@@ -321,6 +321,14 @@ export default async function ArticleDetailPage({
                     </li>
                   ))}
                 </ul>
+                <div className="mt-3 pt-2.5 border-t border-[#E5E0D5] flex justify-end">
+                  <Link
+                    href="/grievance"
+                    className="text-[11px] font-medium text-[#57534E] hover:text-[#B91C1C] hover:underline"
+                  >
+                    {ui.reportIssueTakedown}
+                  </Link>
+                </div>
               </div>
             )}
           </article>

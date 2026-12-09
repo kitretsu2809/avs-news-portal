@@ -37,6 +37,12 @@ async function appendRunLog(
   });
 }
 
+function isSensitiveEditorialTopic(text: string): boolean {
+  return /\b(court|verdict|fir|arrest|arrested|accused|allegation|alleged|scam|fraud|murder|rape|riot|communal|defamation|bail|convicted|election|exit poll|polling|bribe|corruption)\b|न्यायालय|अटक|आरोप|खटला|गुन्हा|निवडणूक|भ्रष्टाचार|अदालत|गिरफ्तार|चुनाव/i.test(
+    text
+  );
+}
+
 export async function executeAgentRun(options: {
   triggerType: "MANUAL" | "COMMAND" | "SCHEDULED";
   commandPrompt: string;
@@ -199,6 +205,22 @@ export async function executeAgentRun(options: {
         publishedAt: s.publishedAt,
       }));
 
+      const isSensitiveTopic = isSensitiveEditorialTopic(
+        `${draft.title} ${englishTitle} ${draft.tags.join(" ")} ${draft.category}`
+      );
+      const publishThisArticle =
+        options.publishOverride !== undefined
+          ? options.publishOverride
+          : shouldPublish && !isSensitiveTopic;
+
+      if (shouldPublish && options.publishOverride === undefined && isSensitiveTopic) {
+        void appendRunLog(run.id, {
+          agent: "ORCHESTRATOR",
+          level: "warn",
+          message: `Editorial Guard: Held "${englishTitle}" in DRAFT for human review (sensitive court/crime/election topic).`,
+        });
+      }
+
       const saved = await prisma.article.create({
         data: {
           slug,
@@ -218,15 +240,17 @@ export async function executeAgentRun(options: {
           videoUrl: media.videoUrl,
           mediaType: media.mediaType,
           imagePrompt: draft.imagePrompt,
-          imageCaption: media.sourceAttribution
-            ? `${draft.title} (${media.sourceAttribution})`
-            : draft.imageCaption,
+          imageCaption: media.generatedByAi
+            ? `${draft.title} (Illustrative AI Editorial Graphic)`
+            : media.sourceAttribution
+              ? `${draft.title} (${media.sourceAttribution})`
+              : draft.imageCaption,
           authorAgent: usedGemini ? "AVS News Bureau" : "AVS Wire Desk",
-          status: shouldPublish ? "PUBLISHED" : "DRAFT",
-          isFeatured: shouldPublish && i === 0,
+          status: publishThisArticle ? "PUBLISHED" : "DRAFT",
+          isFeatured: publishThisArticle && i === 0,
           isBreaking: Boolean(options.isBreaking || draft.isBreaking),
           readTimeMinutes: draft.readTimeMinutes,
-          publishedAt: shouldPublish ? new Date() : null,
+          publishedAt: publishThisArticle ? new Date() : null,
           parameterId: options.parameterId ?? null,
           runId: run.id,
         },
