@@ -50,12 +50,21 @@ export const metadata: Metadata = {
     description:
       "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
     locale: "mr_IN",
+    images: [
+      {
+        url: "/logo.jpeg",
+        width: 1600,
+        height: 533,
+        alt: "AVS VISTA",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "AVS VISTA | मराठी • हिंदी • English",
     description:
       "विश्वासार्ह पत्रकारिता आणि सखोल विश्लेषण — मराठी, हिंदी व इंग्रजीमध्ये ताज्या बातम्या.",
+    images: ["/logo.jpeg"],
   },
 };
 

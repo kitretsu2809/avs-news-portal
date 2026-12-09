@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -46,6 +47,15 @@ export function AdminShell({
       <aside className="w-full md:w-64 bg-[#111827] text-white shrink-0 flex flex-col justify-between">
         <div>
           <div className="p-5 border-b border-slate-800">
+            <Link href="/" className="block mb-3 bg-white rounded-md px-2.5 py-1.5">
+              <Image
+                src="/logo.jpeg"
+                alt="AVS VISTA"
+                width={1600}
+                height={533}
+                className="w-full h-auto object-contain"
+              />
+            </Link>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-red-400">
               <Bot className="w-4 h-4" />
               AVS Newsroom OS

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { NEWS_CATEGORIES, categoryToSlug } from "@/lib/constants";
 import { CATEGORY_LABELS, DEFAULT_LANG, SupportedLang, UI_LABELS } from "@/lib/i18n";
@@ -16,8 +17,16 @@ export function NewspaperFooter({
     <footer className="mt-16 bg-[#141A23] text-[#E5E7EB] border-t-4 border-[#B91C1C]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
-          <h3 className="font-display text-2xl font-bold text-white">{siteName}</h3>
-          <p className="mt-2 text-xs text-[#9CA3AF] leading-relaxed">{ui.tagline}</p>
+          <Link href="/" className="inline-block bg-white px-3 py-1.5 rounded-sm">
+            <Image
+              src="/logo.jpeg"
+              alt={siteName}
+              width={1600}
+              height={533}
+              className="h-12 w-auto object-contain"
+            />
+          </Link>
+          <p className="mt-3 text-xs text-[#9CA3AF] leading-relaxed">{ui.tagline}</p>
         </div>
 
         <div>

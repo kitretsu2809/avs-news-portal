@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Lock, ShieldAlert } from "lucide-react";
 
@@ -36,6 +37,16 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#111827] px-4">
       <div className="max-w-md w-full bg-white border border-gray-200 rounded-md p-6 shadow-xl">
+        <div className="mb-4 pb-3 border-b border-gray-100">
+          <Image
+            src="/logo.jpeg"
+            alt="AVS VISTA"
+            width={1600}
+            height={533}
+            priority
+            className="mx-auto h-16 w-auto object-contain"
+          />
+        </div>
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#B91C1C]">
           <Lock className="w-4 h-4" />
           AVS Newsroom Security

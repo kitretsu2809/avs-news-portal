@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { NEWS_CATEGORIES, categoryToSlug } from "@/lib/constants";
 import { CATEGORY_LABELS, DEFAULT_LANG, SupportedLang, UI_LABELS } from "@/lib/i18n";
@@ -73,15 +74,23 @@ export function NewspaperHeader({
       </div>
 
       {/* Centered Broadsheet Masthead */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-4 text-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-3 text-center">
         <Link href="/" className="inline-block group">
-          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[#111827] group-hover:text-[#133B5C] transition-colors">
-            {siteName}
-          </h1>
+          <h1 className="sr-only">{siteName}</h1>
+          <Image
+            src="/logo.jpeg"
+            alt={siteName}
+            width={1600}
+            height={533}
+            priority
+            className="mx-auto h-20 sm:h-28 md:h-32 w-auto object-contain transition-opacity group-hover:opacity-90"
+          />
         </Link>
-        <p className="mt-1.5 text-xs sm:text-sm tracking-[0.08em] text-[#57534E] font-medium">
-          {displayTagline}
-        </p>
+        {lang !== "en" && (
+          <p className="mt-1 text-xs sm:text-sm tracking-[0.06em] text-[#57534E] font-medium">
+            {displayTagline}
+          </p>
+        )}
       </div>
 
       {/* Double Rule & Category Navigation */}
